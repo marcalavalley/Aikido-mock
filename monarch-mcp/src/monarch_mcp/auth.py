@@ -39,6 +39,7 @@ async def build_client() -> MonarchMoney:
     email = os.environ.get("MONARCH_EMAIL")
     password = os.environ.get("MONARCH_PASSWORD")
     if email and password:
+        os.makedirs(os.path.dirname(session_file), exist_ok=True)
         await mm.login(
             email=email,
             password=password,

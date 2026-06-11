@@ -7,6 +7,7 @@ modify your financial data.
 """
 
 import json
+import os
 from typing import Any, Optional
 
 from mcp.server.fastmcp import FastMCP
@@ -174,7 +175,23 @@ async def get_institutions() -> str:
 
 
 def main() -> None:
-    mcp.run()
+    transport = os.environ.get("MCP_TRANSPORT", "stdio")
+    if transport == "http":
+        # Remote mode for claude.ai / mobile: serve streamable HTTP on a
+        # secret path so only clients that know the full URL can connect.
+        secret = os.environ.get("MCP_PATH_SECRET")
+        if not secret or len(secret) < 16:
+            raise SystemExit(
+                "MCP_TRANSPORT=http requires MCP_PATH_SECRET (a random string, "
+                "16+ chars) — generate one with: python3 -c "
+                "\"import secrets; print(secrets.token_urlsafe(32))\""
+            )
+        mcp.settings.host = "0.0.0.0"
+        mcp.settings.port = int(os.environ.get("PORT", "8000"))
+        mcp.settings.streamable_http_path = f"/{secret}/mcp"
+        mcp.run(transport="streamable-http")
+    else:
+        mcp.run()
 
 
 if __name__ == "__main__":

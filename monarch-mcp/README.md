@@ -88,8 +88,60 @@ the tools as needed.
 
 > **Note on claude.ai (web):** the web app only supports *remote* MCP
 > connectors (HTTP), not local stdio servers. Use Claude Desktop or Claude
-> Code for this server, or host it behind an HTTP transport if you need web
-> access.
+> Code for this server, or follow the remote setup below.
+
+## Remote setup (iPad / phone / claude.ai — no computer required)
+
+The server also runs as a remote connector over HTTP, which the Claude iOS
+app and claude.ai can use (Settings → Connectors; requires a Pro/Max/Team
+plan). Everything below works from a browser on an iPad.
+
+### 1. Deploy from GitHub
+
+Use any host that deploys a Dockerfile straight from a GitHub repo through a
+web dashboard — [Render](https://render.com) and [Railway](https://railway.app)
+both work:
+
+1. Sign in with GitHub and create a new **Web Service** from this repository.
+2. Set the root directory to `monarch-mcp` (the Dockerfile is auto-detected).
+3. Add these environment variables in the dashboard:
+
+   | Variable | Value |
+   |---|---|
+   | `MCP_PATH_SECRET` | A long random string (32+ chars) — this is effectively the connector's password, since the URL is unguessable only if this is. Use a password manager's generator. |
+   | `MONARCH_EMAIL` | Your Monarch Money login email |
+   | `MONARCH_PASSWORD` | Your Monarch Money password |
+   | `MONARCH_MFA_SECRET` | *(only if you use 2FA)* Your TOTP setup secret — see below |
+
+4. Deploy. The host gives you a URL like `https://your-app.onrender.com`.
+
+**About 2FA:** the server logs in non-interactively, so email-code 2FA won't
+work. If your Monarch account uses an authenticator app, supply the TOTP
+*setup secret* (the string behind the QR code) as `MONARCH_MFA_SECRET`. If
+you didn't save it, re-enable 2FA in Monarch's web app on your iPad and copy
+the secret during setup.
+
+### 2. Add the connector in Claude
+
+In the Claude app (or claude.ai) → Settings → Connectors → **Add custom
+connector**, with the URL:
+
+```
+https://your-app.onrender.com/<your MCP_PATH_SECRET>/mcp
+```
+
+Done — ask Claude financial questions from any device.
+
+### Remote security checklist
+
+- The secret path is the only access control — treat the full URL like a
+  password and make `MCP_PATH_SECRET` genuinely random.
+- Your Monarch credentials live in the hosting provider's env-var store;
+  use a dedicated strong password for Monarch and a host account with 2FA.
+- The connector remains read-only regardless — worst case for a leaked URL
+  is someone reading your financial data, not moving money.
+- Prefer the local setup if you ever do get a Mac/PC; it keeps credentials
+  off third-party infrastructure entirely.
 
 ## Security notes
 
